@@ -3,3 +3,4 @@ dist/
 .env
 *.log
 calm-artifacts/
+.idea/
