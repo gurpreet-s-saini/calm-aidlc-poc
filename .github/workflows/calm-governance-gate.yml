@@ -1,0 +1,43 @@
+name: FINOS CALM Architecture & Governance Gate
+
+on:
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  calm-governance-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (22.18+ required for @finos/calm-cli)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install POC dependencies
+        run: npm ci
+
+      - name: Export CALM 1.3 architectures from Brownfield Orchestrator
+        run: npm run export:calm
+
+      - name: Validate compliant architecture against Enterprise Pattern (CALM CLI)
+        run: |
+          npx --yes @finos/calm-cli validate \
+            -p standards/petclinic-ai-governance.pattern.json \
+            -a calm-artifacts/arch-v2-chatbot.json \
+            -f pretty
+
+      - name: Generate architectural diff report (v1 Baseline -> v2 AI Chatbot)
+        run: |
+          npx --yes @finos/calm-cli diff \
+            -a calm-artifacts/arch-v1-baseline.json \
+            -b calm-artifacts/arch-v2-chatbot.json
+
+      - name: Build living documentation site (calm docify)
+        run: |
+          npx --yes @finos/calm-cli docify \
+            -a calm-artifacts/arch-v2-chatbot.json \
+            -o calm-artifacts/docs

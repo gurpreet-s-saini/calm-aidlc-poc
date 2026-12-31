@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FINOS CALM 1.3 + AI-DLC Brownfield Orchestrator POC</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --border:#334155; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --err:#ef4444; --warn:#f59e0b; }
+    * { box-sizing: border-box; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header { padding: 20px 32px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    header h1 { margin: 0; font-size: 1.25rem; color: #fff; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #0ea5e922; color: var(--accent); border: 1px solid #0ea5e955; }
+    .badge.ok { background: #22c55e22; color: var(--ok); border-color: #22c55e55; }
+    .badge.err { background: #ef444422; color: var(--err); border-color: #ef444455; }
+    main { max-width: 1280px; margin: 24px auto; padding: 0 24px 48px; display: grid; gap: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .card h2 { margin: 0 0 12px; font-size: 1.05rem; color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    button { background: var(--accent); color: #0f172a; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    button.danger { background: var(--err); color: #fff; }
+    button:hover { opacity: 0.9; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    pre { background: #020617; border: 1px solid var(--border); padding: 12px; border-radius: 8px; overflow: auto; max-height: 300px; font-size: 0.78rem; color: #cbd5e1; }
+    .meter-wrap { background: #020617; border-radius: 8px; height: 14px; overflow: hidden; margin: 8px 0; border: 1px solid var(--border); }
+    .meter-bar { height: 100%; background: linear-gradient(90deg, var(--ok), var(--accent)); transition: width 0.4s; }
+    .node-pill { display: inline-block; padding: 4px 10px; margin: 4px; border-radius: 6px; font-size: 0.8rem; border: 1px solid var(--border); background: #0f172a; }
+    .node-pill.added { border-color: var(--ok); color: var(--ok); }
+    .node-pill.pruned { opacity: 0.45; text-decoration: line-through; }
+    .rule-tier { border-left: 3px solid var(--accent); padding: 6px 12px; margin: 8px 0; background: #0f172a; border-radius: 0 6px 6px 0; font-size: 0.85rem; }
+    .rule-tier.ENTERPRISE { border-color: #f43f5e; }
+    .rule-tier.DOMAIN { border-color: #f59e0b; }
+    .rule-tier.SYSTEM { border-color: #38bdf8; }
+    .rule-tier.NODE { border-color: #22c55e; }
+    .violation { background: #ef444418; border: 1px solid #ef444466; padding: 10px; border-radius: 8px; margin-bottom: 8px; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>FINOS CALM 1.3 + AI-DLC Brownfield Orchestrator POC</h1>
+      <div class="muted">Legacy Target: <strong>spring-projects/spring-petclinic</strong> (Spring Boot) | TypeScript Orchestrator</div>
+    </div>
+    <span id="discoveryBadge" class="badge ok">Loading brownfield scan...</span>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>
+        <span>AI-DLC Feature Orchestrator: Add "PetCare AI Chatbot" to Legacy Spring PetClinic</span>
+        <span id="gateStatusBadge" class="badge">Ready</span>
+      </h2>
+      <p class="muted">
+        Click <strong>Run Compliant Orchestration</strong> to watch CALM prune context, inherit Enterprise &rarr; Domain &rarr; System &rarr; Node rules, and pass the JSON Schema 2020-12 gate. Click <strong>Simulate Non-Compliant Proposal</strong> to prove how CALM blocks insecure HTTP, missing PII redaction, and UI-to-DB anti-patterns.
+      </p>
+      <div class="controls">
+        <button onclick="runOrchestration(false)">Run Compliant Orchestration (AI Chatbot)</button>
+        <button class="danger" onclick="runOrchestration(true)">Simulate Non-Compliant Proposal (Test Guardrails)</button>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2><span>Token Consumption Manager</span><span id="savingsBadge" class="badge ok">Waiting...</span></h2>
+        <div id="tokenStats" class="muted">Run orchestration to inspect naive repo dump vs. CALM 1-hop graph pruning.</div>
+        <div class="meter-wrap"><div id="tokenMeter" class="meter-bar" style="width: 0%"></div></div>
+        <div id="nodeScopePills" style="margin-top: 10px;"></div>
+      </section>
+
+      <section class="card">
+        <h2><span>Technical Standards &amp; CALM Controls Gate</span><span id="checksBadge" class="badge">Ajv 2020-12</span></h2>
+        <div id="validationOutput" class="muted">Waiting for orchestration run...</div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2><span>Hierarchy-Level Rules &rarr; Downstream App Propagation</span></h2>
+        <div class="muted" style="margin-bottom:8px;">Strict top-down inheritance: MANDATORY parent rules lock constraints against downstream override.</div>
+        <div id="hierarchyPanel"></div>
+      </section>
+
+      <section class="card">
+        <h2><span>Brownfield Context Catalog (Live Repo Scan)</span></h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>CALM Node ID</th><th>Type</th><th>Data</th><th>Full Tokens</th><th>Catalog Tokens</th></tr>
+            </thead>
+            <tbody id="catalogBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2><span>Scoped Prompt Sent to LLM (Post-Pruning)</span></h2>
+        <pre id="promptPreview">Run orchestration to view the exact token-budgeted prompt...</pre>
+      </section>
+      <section class="card">
+        <h2><span>Generated Spring Boot 3 Integration Plan</span></h2>
+        <div id="springPlan" class="muted">Run orchestration to view governed code integration files...</div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2><span>Live CALM 1.3 Architecture JSON (with Embedded Hierarchy Controls)</span></h2>
+      <pre id="calmJson">Loading...</pre>
+    </section>
+  </main>
+
+  <script>
+    async function loadDiscovery() {
+      const res = await fetch('/api/discovery');
+      const data = await res.json();
+      document.getElementById('discoveryBadge').textContent =
+        `Discovery: ${data.discoverySource} (${data.scannedFileCount} files from ${data.repoLocation} → ${data.architecture.nodes.length} CALM nodes)`;
+
+      const tbody = document.getElementById('catalogBody');
+      tbody.innerHTML = data.catalog.map(c => `
+        <tr>
+          <td><strong>${c.nodeId}</strong></td>
+          <td>${c.nodeType}</td>
+          <td><span class="badge ${c.dataClassification === 'PII' ? 'err' : ''}">${c.dataClassification}</span></td>
+          <td>${c.estimatedFullCodeTokens.toLocaleString()}</td>
+          <td><strong>${c.catalogSummaryTokens}</strong></td>
+        </tr>
+      `).join('');
+
+      renderHierarchy(data.baselinePolicy);
+      document.getElementById('calmJson').textContent = JSON.stringify(data.architecture, null, 2);
+    }
+
+    function renderHierarchy(policy) {
+      const container = document.getElementById('hierarchyPanel');
+      const blockedHtml = (policy.blockedOverrides || []).map(b =>
+        `<div class="violation"><strong>Blocked Override (${b.ruleId}):</strong> ${b.reason}</div>`
+      ).join('');
+
+      const rulesHtml = policy.effectiveRules.map(r => `
+        <div class="rule-tier ${r.level}">
+          <strong>[${r.level} · ${r.enforcement}] ${r.id}</strong> — ${r.title}<br/>
+          <span class="muted">${r.description}</span>
+        </div>
+      `).join('');
+
+      container.innerHTML = blockedHtml + rulesHtml;
+    }
+
+    async function runOrchestration(simulateNonCompliant) {
+      const res = await fetch('/api/orchestrate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          featureName: 'PetCare AI Chatbot',
+          targetNodeIds: ['petclinic-web-ui', 'visit-controller'],
+          tokenBudget: 1600,
+          simulateNonCompliant
+        })
+      });
+      const data = await res.json();
+      const t = data.tokenTelemetry;
+
+      document.getElementById('savingsBadge').textContent = `${t.savingsPercent}% Tokens Saved`;
+      document.getElementById('tokenStats').innerHTML = `
+        Naive Full-Repo Prompt: <strong>${t.naiveFullRepoTokens.toLocaleString()} tokens</strong><br/>
+        CALM-Scoped Prompt: <strong>${t.calmScopedPromptTokens.toLocaleString()} tokens</strong> (Budget: ${t.tokenBudget})
+      `;
+      document.getElementById('tokenMeter').style.width = `${t.savingsPercent}%`;
+      document.getElementById('nodeScopePills').innerHTML =
+        t.includedNodeIds.map(id => `<span class="node-pill">Included: ${id}</span>`).join('') +
+        t.prunedNodeIds.map(id => `<span class="node-pill pruned">Pruned: ${id}</span>`).join('') +
+        data.proposedCalmDiff.addedNodes.map(n => `<span class="node-pill added">+ Added: ${n['unique-id']}</span>`).join('');
+
+      const v = data.validationReport;
+      const gateBadge = document.getElementById('gateStatusBadge');
+      gateBadge.textContent = v.valid ? 'PASSED CALM GATE' : `BLOCKED (${v.violations.length} VIOLATIONS)`;
+      gateBadge.className = `badge ${v.valid ? 'ok' : 'err'}`;
+      document.getElementById('checksBadge').textContent = `${v.totalChecks} Checks Executed`;
+
+      const valDiv = document.getElementById('validationOutput');
+      if (v.valid) {
+        valDiv.innerHTML = `<div class="badge ok" style="display:inline-block;margin-bottom:8px;">All JSON Schema 2020-12 Standards & Hierarchy Controls Passed</div>
+          <p class="muted">Safe to proceed to AI-DLC Construction phase & human PR approval.</p>`;
+      } else {
+        valDiv.innerHTML = v.violations.map(err => `
+          <div class="violation">
+            <strong>[${err.ruleId}] ${err.code}</strong> on <code>${err.nodeOrRelId}</code><br/>
+            ${err.message}<br/>
+            <span class="muted">Fix: ${err.remediation}</span>
+          </div>
+        `).join('');
+      }
+
+      renderHierarchy(data.downstreamPolicyPacket);
+      document.getElementById('promptPreview').textContent = data.assembledPromptPreview;
+      document.getElementById('springPlan').innerHTML = data.springBootImplementationPlan.map(p => `
+        <div style="margin-bottom:12px;">
+          <strong>${p.file}</strong> <span class="badge">${p.enforcedRules.join(', ')}</span>
+          <div class="muted">${p.purpose}</div>
+          <pre>${p.codeSnippet.replace(/</g, '&lt;')}</pre>
+        </div>
+      `).join('');
+      document.getElementById('calmJson').textContent = JSON.stringify(data.mergedArchitecture, null, 2);
+    }
+
+    loadDiscovery();
+  </script>
+</body>
+</html>

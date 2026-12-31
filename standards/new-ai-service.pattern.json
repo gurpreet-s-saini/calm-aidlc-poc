@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://enterprise.example.com/calm/patterns/new-ai-service.pattern.json",
+  "title": "Enterprise Governed AI Assistant Pattern",
+  "description": "Reusable 3-node pattern (Web Client -> AI Orchestrator Service -> Managed LLM Gateway) for top-down scaffolding via `calm generate -p`.",
+  "type": "object",
+  "required": [
+    "nodes",
+    "relationships"
+  ],
+  "properties": {
+    "nodes": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "prefixItems": [
+        {
+          "$ref": "https://calm.finos.org/release/1.3/meta/core.json#/defs/node",
+          "type": "object",
+          "properties": {
+            "unique-id": {
+              "const": "ai-chat-widget"
+            },
+            "node-type": {
+              "const": "webclient"
+            },
+            "name": {
+              "const": "AI Chat Widget"
+            },
+            "description": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "unique-id",
+            "node-type",
+            "name",
+            "description"
+          ]
+        },
+        {
+          "$ref": "https://calm.finos.org/release/1.3/meta/core.json#/defs/node",
+          "type": "object",
+          "properties": {
+            "unique-id": {
+              "const": "ai-orchestrator-service"
+            },
+            "node-type": {
+              "const": "service"
+            },
+            "name": {
+              "const": "Governed AI Orchestrator Service"
+            },
+            "description": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "unique-id",
+            "node-type",
+            "name",
+            "description"
+          ]
+        },
+        {
+          "$ref": "https://calm.finos.org/release/1.3/meta/core.json#/defs/node",
+          "type": "object",
+          "properties": {
+            "unique-id": {
+              "const": "enterprise-llm-gateway"
+            },
+            "node-type": {
+              "const": "system"
+            },
+            "name": {
+              "const": "Enterprise Managed LLM Gateway"
+            },
+            "description": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "unique-id",
+            "node-type",
+            "name",
+            "description"
+          ]
+        }
+      ]
+    },
+    "relationships": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        {
+          "type": "object",
+          "properties": {
+            "unique-id": {
+              "const": "rel-widget-to-orchestrator"
+            },
+            "description": {
+              "type": "string"
+            },
+            "protocol": {
+              "const": "https"
+            },
+            "relationship-type": {
+              "type": "object",
+              "properties": {
+                "connects": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "object",
+                      "properties": {
+                        "node": {
+                          "const": "ai-chat-widget"
+                        }
+                      },
+                      "required": [
+                        "node"
+                      ]
+                    },
+                    "destination": {
+                      "type": "object",
+                      "properties": {
+                        "node": {
+                          "const": "ai-orchestrator-service"
+                        }
+                      },
+                      "required": [
+                        "node"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "destination"
+                  ]
+                }
+              },
+              "required": [
+                "connects"
+              ]
+            }
+          },
+          "required": [
+            "unique-id",
+            "description",
+            "protocol",
+            "relationship-type"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "unique-id": {
+              "const": "rel-orchestrator-to-llm"
+            },
+            "description": {
+              "type": "string"
+            },
+            "protocol": {
+              "const": "https"
+            },
+            "relationship-type": {
+              "type": "object",
+              "properties": {
+                "connects": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "object",
+                      "properties": {
+                        "node": {
+                          "const": "ai-orchestrator-service"
+                        }
+                      },
+                      "required": [
+                        "node"
+                      ]
+                    },
+                    "destination": {
+                      "type": "object",
+                      "properties": {
+                        "node": {
+                          "const": "enterprise-llm-gateway"
+                        }
+                      },
+                      "required": [
+                        "node"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "destination"
+                  ]
+                }
+              },
+              "required": [
+                "connects"
+              ]
+            }
+          },
+          "required": [
+            "unique-id",
+            "description",
+            "protocol",
+            "relationship-type"
+          ]
+        }
+      ]
+    }
+  }
+}

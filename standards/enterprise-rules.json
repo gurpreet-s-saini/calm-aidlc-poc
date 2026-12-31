@@ -1,0 +1,100 @@
+{
+  "version": "1.0.0",
+  "levels": [
+    "ENTERPRISE",
+    "DOMAIN",
+    "SYSTEM",
+    "NODE"
+  ],
+  "rules": [
+    {
+      "id": "ENT-SEC-001",
+      "level": "ENTERPRISE",
+      "scope": "*",
+      "domain": "security",
+      "enforcement": "MANDATORY",
+      "title": "TLS 1.3 In-Transit Encryption",
+      "description": "All external and inter-service network connections must use HTTPS/TLS 1.3.",
+      "constraints": {
+        "requiredProtocol": "https",
+        "minTlsVersion": "1.3"
+      }
+    },
+    {
+      "id": "ENT-DATA-002",
+      "level": "ENTERPRISE",
+      "scope": "*",
+      "domain": "compliance",
+      "enforcement": "MANDATORY",
+      "title": "PII Redaction Before External AI Egress",
+      "description": "Any node handling PII data must pass payloads through a PII redaction filter before calling external LLM providers.",
+      "constraints": {
+        "requirePiiRedactionForAi": true
+      }
+    },
+    {
+      "id": "ENT-ARCH-003",
+      "level": "ENTERPRISE",
+      "scope": "*",
+      "domain": "architecture",
+      "enforcement": "MANDATORY",
+      "title": "No Direct UI-to-Database Access",
+      "description": "Web clients and UI widgets must never connect directly to database nodes; all access must route through an API service.",
+      "constraints": {
+        "forbidDirectWebclientToDatabase": true
+      }
+    },
+    {
+      "id": "ENT-OBS-004",
+      "level": "ENTERPRISE",
+      "scope": "*",
+      "domain": "operational",
+      "enforcement": "DEFAULT",
+      "title": "Structured Audit Logging",
+      "description": "Services should emit JSON structured logs with correlation IDs.",
+      "constraints": {
+        "logFormat": "json",
+        "correlationIdHeader": "X-Correlation-Id"
+      }
+    },
+    {
+      "id": "DOM-VET-001",
+      "level": "DOMAIN",
+      "scope": "veterinary-care",
+      "domain": "compliance",
+      "enforcement": "MANDATORY",
+      "title": "Medical/Vet Triage Disclaimer",
+      "description": "AI assistants in the veterinary domain must include a non-diagnostic disclaimer and never prescribe medication.",
+      "constraints": {
+        "requireAiDisclaimer": true,
+        "blockPrescriptionAdvice": true
+      }
+    },
+    {
+      "id": "SYS-PET-001",
+      "level": "SYSTEM",
+      "scope": "spring-petclinic",
+      "domain": "architecture",
+      "enforcement": "MANDATORY",
+      "title": "Spring Boot 3 / Java 17+ Compatibility & Non-Breaking Legacy APIs",
+      "description": "New features must expose versioned /api/v1/* endpoints and avoid modifying legacy Thymeleaf MVC routes.",
+      "constraints": {
+        "apiPrefix": "/api/v1/",
+        "javaVersionMin": 17
+      }
+    },
+    {
+      "id": "NODE-CHAT-001",
+      "level": "NODE",
+      "scope": "ai-chatbot-service",
+      "domain": "performance",
+      "enforcement": "DEFAULT",
+      "title": "LLM Rate Limit & Token Cap",
+      "description": "Chatbot service must enforce per-user rate limits (20 req/min) and a 1500-token response cap.",
+      "constraints": {
+        "rateLimitPerMin": 20,
+        "maxResponseTokens": 1500
+      }
+    }
+  ]
+}
